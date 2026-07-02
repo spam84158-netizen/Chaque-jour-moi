@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Junny — Entrez dans mon univers</title>
+<meta name="description" content="Junny — un univers personnel à explorer. Entrez votre nom pour commencer.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Bebas+Neue&family=Rock+Salt&family=VT323&family=Special+Elite&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+:root{
+  --black:#07070a;
+  --charcoal:#131316;
+  --charcoal-2:#1c1c20;
+  --glass:rgba(255,255,255,0.045);
+  --glass-border:rgba(255,255,255,0.1);
+  --white:#f3f1ec;
+  --white-dim:#9c9a97;
+  --crimson:#7a0d15;
+  --crimson-bright:#ff2d3d;
+  --gold:#c9a961;
+  --gold-bright:#f2d98a;
+  --hgreen:#00ff66;
+  --hgreen-dim:#063d1c;
+  --f-title:'Pirata One', serif;
+  --f-menu:'Bebas Neue', sans-serif;
+  --f-sign:'Rock Salt', cursive;
+  --f-term:'VT323', monospace;
+  --f-label:'Special Elite', monospace;
+  --f-body:'Manrope', sans-serif;
+  --ease:cubic-bezier(.16,.84,.44,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+::selection{background:var(--crimson-bright);color:#0a0002;}
+body{
+  background:var(--black);color:var(--white);font-family:var(--f-body);
+  overflow:hidden;height:100svh;width:100vw;cursor:none;
+}
+@media (max-width:900px){body{cursor:auto;}}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,textarea{font-family:inherit;}
+:focus-visible{outline:2px solid var(--crimson-bright);outline-offset:3px;}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important;}}
+
+/* cursor */
+.cursor-dot,.cursor-ring{position:fixed;top:0;left:0;pointer-events:none;z-index:9999;border-radius:50%;transform:translate(-50%,-50%);}
+.cursor-dot{width:6px;height:6px;background:var(--crimson-bright);box-shadow:0 0 10px var(--crimson-bright);}
+.cursor-ring{width:32px;height:32px;border:1px solid rgba(201,169,97,.5);transition:all .25s var(--ease);}
+.cursor-ring.active{width:54px;height:54px;background:rgba(255,45,61,.08);border-color:var(--crimson-bright);}
+@media (max-width:900px){.cursor-dot,.cursor-ring{display:none;}}
+
+/* background layers */
+.bg-layer{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.grain{opacity:.04;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+.aurora{filter:blur(100px);opacity:.6;inset:-10%;}
+.aurora span{position:absolute;border-radius:50%;}
+.aurora span:nth-child(1){width:36vw;height:36vw;top:-10%;left:-8%;background:radial-gradient(circle,var(--crimson) 0%,transparent 70%);animation:f1 24s ease-in-out infinite;}
+.aurora span:nth-child(2){width:30vw;height:30vw;bottom:-12%;right:-8%;background:radial-gradient(circle,var(--gold) 0%,transparent 70%);animation:f2 28s ease-in-out infinite;}
+@keyframes f1{0%,100%{transform:translate(0,0)}50%{transform:translate(6vw,7vh)}}
+@keyframes f2{0%,100%{transform:translate(0,0)}50%{transform:translate(-6vw,-6vh)}}
+#matrixCanvas{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity .6s var(--ease);pointer-events:none;}
+#matrixCanvas.on{opacity:.35;}
+
+/* screens */
+.app-screen{
+  position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+  padding:6vh 6vw;opacity:0;visibility:hidden;transform:scale(1.02);
+  transition:opacity .7s var(--ease),visibility .7s var(--ease),transform .8s var(--ease);
+}
+.app-screen.active{opacity:1;visibility:visible;transform:scale(1);}
+
+/* seal */
+.seal-brand{
+  position:fixed;top:1.6rem;left:1.6rem;z-index:50;width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-family:var(--f-title);font-size:1.1rem;
+  background:linear-gradient(150deg,var(--charcoal-2),var(--charcoal));border:1px solid var(--glass-border);
+  color:var(--gold-bright);box-shadow:0 0 0 1px rgba(255,45,61,.18),0 4px 18px rgba(0,0,0,.6);
+  opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;
+}
+.seal-brand.show{opacity:1;visibility:visible;}
+.seal-brand::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px dashed rgba(201,169,97,.35);animation:spin 20s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ===== SCREEN 1 : NOM ===== */
+#screen-name .inner{max-width:520px;width:100%;text-align:center;}
+.eyebrow{font-family:var(--f-label);font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--crimson-bright);}
+.title-sign{font-family:var(--f-sign);font-size:clamp(3rem,9vw,5.2rem);margin:.6rem 0 1.4rem;
+  background:linear-gradient(100deg,var(--gold-bright),var(--white) 45%,var(--crimson-bright));
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,45,61,.2));}
+.name-lead{font-size:1rem;color:var(--white-dim);margin-bottom:2.4rem;font-weight:300;}
+.name-field{position:relative;margin-bottom:1.8rem;}
+.name-field input{
+  width:100%;background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
+  padding:1.15rem 1.3rem;color:var(--white);font-size:1.15rem;text-align:center;outline:none;
+  backdrop-filter:blur(10px);transition:border-color .3s,box-shadow .3s;letter-spacing:.02em;
+}
+.name-field input:focus{border-color:var(--crimson-bright);box-shadow:0 0 26px rgba(255,45,61,.18);}
+.name-field input::placeholder{color:var(--white-dim);font-weight:300;}
+.enter-btn{
+  width:100%;padding:1.1rem;border-radius:14px;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,var(--crimson) 0%,#3d0409 100%);
+  font-family:var(--f-menu);font-size:1.1rem;letter-spacing:.1em;color:#ffe9ea;
+  box-shadow:0 10px 30px rgba(122,13,21,.4),inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .4s var(--ease),box-shadow .4s var(--ease);
+}
+.enter-btn::before{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.3),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite;}
+@keyframes shine{0%{left:-60%;}55%,100%{left:130%;}}
+.enter-btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(255,45,61,.35),inset 0 1px 0 rgba(255,255,255,.2);}
+
+/* ===== SCREEN 2 : BIENVENUE (presque vide) ===== */
+#screen-welcome{background:radial-gradient(circle at 50% 40%,rgba(122,13,21,.12),transparent 60%);}
+.welcome-term{font-family:var(--f-term);font-size:clamp(1.6rem,4.6vw,2.8rem);color:var(--white);text-align:center;letter-spacing:.02em;min-height:3em;}
+.welcome-term .cur{display:inline-block;width:.5em;background:var(--crimson-bright);animation:blink 1s steps(2) infinite;}
+@keyframes blink{50%{opacity:0;}}
+.welcome-continue{
+  display:block;margin:3rem auto 0;font-family:var(--f-label);font-size:.8rem;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--gold-bright);opacity:0;transition:opacity .6s var(--ease);
+  border:1px solid var(--glass-border);padding:.85rem 2rem;border-radius:100px;background:var(--glass);backdrop-filter:blur(8px);
+}
+.welcome-continue.show{opacity:1;}
+.welcome-continue:hover{border-color:var(--crimson-bright);}
+
+/* ===== SCREEN 3 : MENU ===== */
+#screen-menu{align-items:flex-start;padding-top:10vh;overflow-y:auto;}
+.menu-inner{max-width:1100px;margin:0 auto;width:100%;}
+.menu-head{text-align:center;margin-bottom:3.4rem;}
+.menu-head .eyebrow{display:block;margin-bottom:.6rem;}
+.menu-head h1{font-family:var(--f-title);font-size:clamp(2rem,5vw,3.2rem);color:var(--white);}
+.menu-head h1 span{color:var(--crimson-bright);}
+.dossier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem;}
+@media (max-width:820px){.dossier-grid{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:520px){.dossier-grid{grid-template-columns:1fr;}}
+.dossier{
+  position:relative;border-radius:16px;padding:1.8rem 1.4rem;overflow:hidden;text-align:left;
+  background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(10px);
+  transition:transform .4s var(--ease),border-color .4s var(--ease);
+}
+.dossier::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 25% 15%,rgba(255,45,61,.3),transparent 60%);}
+.dossier:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.22);}
+.dossier:hover::before{opacity:.6;}
+.dossier i{font-size:1.5rem;color:var(--gold-bright);position:relative;z-index:1;}
+.dossier h3{font-family:var(--f-menu);font-size:1.35rem;letter-spacing:.04em;margin:.8rem 0 .3rem;position:relative;z-index:1;}
+.dossier p{font-size:.8rem;color:var(--white-dim);position:relative;z-index:1;}
+.dossier .tag{font-family:var(--f-label);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--crimson-bright);position:relative;z-index:1;}
+
+/* ===== PANELS (dossiers ouverts) ===== */
+.panel{
+  position:fixed;inset:0;z-index:60;background:rgba(7,7,10,.97);backdrop-filter:blur(16px);
+  transform:translateY(100%);transition:transform .6s var(--ease);overflow-y:auto;
+}
+.panel.open{transform:translateY(0);}
+.panel-close{
+  position:fixed;top:1.6rem;right:1.6rem;z-index:70;width:44px;height:44px;border-radius:50%;
+  background:rgba(255,255,255,.06);border:1px solid var(--glass-border);display:flex;align-items:center;justify-content:center;
+  transition:all .3s;
+}
+.panel-close:hover{border-color:var(--crimson-bright);transform:rotate(90deg);}
+.panel-inner{max-width:900px;margin:0 auto;padding:8vh 6vw 6vh;}
+.panel-eyebrow{font-family:var(--f-label);font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--crimson-bright);}
+.panel-title{font-family:var(--f-title);font-size:clamp(2rem,5vw,3.2rem);margin:.6rem 0 2rem;}
+
+/* list style (aime/n'aime pas/phobies/hobbies/tops) */
+.info-list{list-style:none;display:grid;gap:.9rem;}
+.info-list li{
+  display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem;border-radius:12px;
+  background:var(--glass);border:1px solid var(--glass-border);font-size:1rem;
+}
+.info-list li i{color:var(--gold-bright);width:22px;text-align:center;}
+.info-list.no li i{color:var(--crimson-bright);}
+
+/* about */
+.about-quote{
+  font-family:var(--f-title);font-size:1.4rem;line-height:1.5;color:var(--white);
+  border-left:3px solid var(--crimson-bright);padding-left:1.4rem;margin-bottom:2rem;
+}
+.about-body p{color:var(--white-dim);margin-bottom:1.1rem;font-size:1rem;}
+.about-body strong{color:var(--white);}
+
+/* social cards (reused) */
+.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.2rem;}
+.social-card{position:relative;border-radius:18px;padding:1.8rem 1.4rem;overflow:hidden;background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:.9rem;transition:transform .4s var(--ease);}
+.social-card:hover{transform:translateY(-5px);}
+.social-card i.brand{font-size:1.7rem;}
+.social-card h3{font-family:var(--f-menu);font-size:1.1rem;letter-spacing:.03em;}
+.social-card p{font-size:.78rem;color:var(--white-dim);}
+.social-card.whatsapp i.brand{color:#25D366;} .social-card.tiktok i.brand{color:#fff;}
+.social-card.instagram i.brand{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.social-card.facebook i.brand{color:#1877F2;} .social-card.telegram i.brand{color:#34ACE0;}
+
+/* gallery */
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;}
+@media (max-width:700px){.gallery-grid{grid-template-columns:repeat(2,1fr);}}
+.gallery-grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:1px solid var(--glass-border);cursor:pointer;transition:transform .4s var(--ease),filter .4s;}
+.gallery-grid img:hover{transform:scale(1.03);filter:brightness(1.1);}
+.lightbox{position:fixed;inset:0;z-index:9000;background:rgba(4,3,3,.95);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:all .4s var(--ease);padding:5vh 5vw;}
+.lightbox.open{opacity:1;visibility:visible;}
+.lightbox img{max-width:min(600px,90vw);max-height:85vh;border-radius:18px;box-shadow:0 0 90px -10px rgba(255,45,61,.35);}
+
+/* ===== CONTACT PANEL ===== */
+.contact-toggle{display:flex;gap:.8rem;margin-bottom:2.4rem;}
+.toggle-btn{flex:1;padding:1rem;border-radius:12px;border:1px solid var(--glass-border);background:var(--glass);font-family:var(--f-menu);font-size:1.05rem;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;gap:.6rem;transition:all .35s var(--ease);}
+.toggle-btn.wa-tab.active{border-color:#25D366;background:rgba(37,211,102,.08);box-shadow:0 0 24px rgba(37,211,102,.15);}
+.toggle-btn.anon-tab.active{border-color:var(--hgreen);background:rgba(0,255,102,.06);box-shadow:0 0 24px rgba(0,255,102,.18);color:var(--hgreen);}
+
+.contact-sub{display:none;}
+.contact-sub.show{display:block;animation:fadeUp .5s var(--ease);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+.wa-box{border-radius:18px;padding:2rem;background:rgba(37,211,102,.05);border:1px solid rgba(37,211,102,.25);}
+.wa-box h3{font-family:var(--f-menu);font-size:1.3rem;display:flex;align-items:center;gap:.6rem;color:#e9fff2;margin-bottom:.4rem;}
+.wa-box p{color:var(--white-dim);font-size:.88rem;margin-bottom:1.4rem;}
+.wa-box textarea{
+  width:100%;min-height:110px;background:rgba(0,0,0,.3);border:1px solid rgba(37,211,102,.25);border-radius:12px;
+  padding:1rem;color:var(--white);font-size:.96rem;resize:none;outline:none;margin-bottom:1.2rem;
+}
+.wa-box textarea:focus{border-color:#25D366;}
+.wa-send{
+  padding:.95rem 1.8rem;border-radius:100px;background:linear-gradient(120deg,#1c9e51,#0d5c2c);
+  color:#eafff2;font-family:var(--f-menu);font-size:1.05rem;letter-spacing:.05em;display:inline-flex;align-items:center;gap:.6rem;
+  box-shadow:0 10px 26px rgba(37,211,102,.25);transition:transform .3s var(--ease);
+}
+.wa-send:hover{transform:translateY(-2px);}
+
+.hacker-box{border-radius:18px;padding:2rem;background:rgba(0,0,0,.55);border:1px solid rgba(0,255,102,.3);position:relative;overflow:hidden;font-family:var(--f-term);}
+.hacker-box .term-line{color:var(--hgreen);font-size:1.15rem;margin-bottom:.5rem;min-height:1.4em;text-shadow:0 0 8px rgba(0,255,102,.5);}
+.hacker-box .term-sub{color:rgba(0,255,102,.6);font-size:.95rem;margin-bottom:1.6rem;}
+.anon-send{
+  padding:.95rem 1.9rem;border-radius:6px;background:transparent;border:1px solid var(--hgreen);color:var(--hgreen);
+  font-family:var(--f-term);font-size:1.2rem;letter-spacing:.08em;display:inline-flex;align-items:center;gap:.7rem;
+  box-shadow:0 0 20px rgba(0,255,102,.15);transition:all .3s var(--ease);
+}
+.anon-send:hover{background:rgba(0,255,102,.1);box-shadow:0 0 30px rgba(0,255,102,.3);}
+.anon-status{margin-top:1rem;font-size:.9rem;color:var(--hgreen);opacity:0;transition:opacity .3s;}
+.anon-status.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="cursor-dot"></div>
+<div class="cursor-ring"></div>
+
+<div class="bg-layer grain"></div>
+<div class="bg-layer aurora"><span></span><span></span></div>
+<canvas id="matrixCanvas"></canvas>
+
+<a href="#" class="seal-brand" id="sealBrand">J</a>
+
+<!-- ============ SCREEN 1 : NOM ============ -->
+<section class="app-screen active" id="screen-name">
+  <div class="inner">
+    <p class="eyebrow">Avant d'entrer</p>
+    <h1 class="title-sign">Junny</h1>
+    <p class="name-lead">Comment dois-je vous appeler dans mon univers ?</p>
+    <form id="nameForm">
+      <div class="name-field">
+        <input type="text" id="visitorName" placeholder="Votre prénom" maxlength="24" autocomplete="off" required>
+      </div>
+      <button type="submit" class="enter-btn">Entrer <i class="fa-solid fa-arrow-right-long"></i></button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ SCREEN 2 : BIENVENUE ============ -->
+<section class="app-screen" id="screen-welcome">
+  <div>
+    <p class="welcome-term" id="welcomeTerm"><span class="cur">&nbsp;</span></p>
+    <button class="welcome-continue" id="welcomeContinue">Come and visit  <i class="fa-solid fa-chevron-right"></i></button>
+  </div>
+</section>
+
+<!-- ============ SCREEN 3 : MENU DOSSIERS ============ -->
+<section class="app-screen" id="screen-menu">
+  <div class="menu-inner">
+    <div class="menu-head">
+      <span class="eyebrow">Dossier confidentiel</span>
+      <h1>Que voulez-vous <span>découvrir</span> ?</h1>
+    </div>
+    <div class="dossier-grid">
+      <button class="dossier" data-panel="apropos"><span class="tag">01</span><i class="fa-solid fa-user-secret"></i><h3>À propos de moi</h3><p>Qui je suis, vraiment ?.</p></button>
+      <button class="dossier" data-panel="jaime"><span class="tag">02</span><i class="fa-solid fa-fire"></i><h3>Ce que j'aime</h3><p>Mes plaisirs, mes vibes.</p></button>
+      <button class="dossier" data-panel="jaimepas"><span class="tag">03</span><i class="fa-solid fa-ban"></i><h3>Ce que je n'aime pas</h3><p>Mes lignes rouges.</p></button>
+      <button class="dossier" data-panel="phobies"><span class="tag">04</span><i class="fa-solid fa-ghost"></i><h3>Mes phobies</h3><p>Ce qui me met mal à l'aise.</p></button>
+      <button class="dossier" data-panel="hobbies"><span class="tag">05</span><i class="fa-solid fa-bolt"></i><h3>Mes hobbies</h3><p>Ce qui occupe mon temps libre.</p></button>
+      <button class="dossier" data-panel="tops"><span class="tag">06</span><i class="fa-solid fa-crown"></i><h3>Mes tops</h3><p>Mes favoris, sans filtre.</p></button>
+      <button class="dossier" data-panel="reseaux"><span class="tag">07</span><i class="fa-solid fa-signal"></i><h3>Mes réseaux</h3><p>Là où on peut me suivre.</p></button>
+      <button class="dossier" data-panel="galerie"><span class="tag">08</span><i class="fa-solid fa-image"></i><h3>Galerie</h3><p>Quelques instants figés.</p></button>
+      <button class="dossier" data-panel="contact"><span class="tag">09</span><i class="fa-solid fa-envelope-open-text"></i><h3>Me contacter</h3><p>Direct, ou anonyme.</p></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANELS ============ -->
+<!-- À propos -->
+<div class="panel" data-panel-id="apropos">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 01</p>
+    <h2 class="panel-title">À propos de moi</h2>
+    <p class="about-quote">« Calme en apparence, intense en présence. »</p>
+    <div class="about-body">
+      <p>Je suis quelqu'un de <strong>calme et posé</strong>, mais toujours prêt à faire sourire ceux qui m'entourent. J'aime prendre le temps d'écouter avant de répondre.</p>
+      <p>Sociable de nature, j'aime <strong>échanger</strong>, <strong>plaisanter</strong> et créer des moments simples mais mémorables — avec toujours une base de respect, quoi qu'il arrive.</p>
+      <p>Discret quand il le faut, présent quand ça compte.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Ce que j'aime -->
+<div class="panel" data-panel-id="jaime">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 02</p>
+    <h2 class="panel-title">Ce que j'aime</h2>
+    <ul class="info-list">
+      <li><i class="fa-solid fa-music"></i> Une bonne musique, au bon moment</li>
+      <li><i class="fa-solid fa-comments"></i> Les vraies conversations, sans filtre</li>
+      <li><i class="fa-solid fa-mug-hot"></i> Discuter tard, entre gens sincères</li>
+      <li><i class="fa-solid fa-face-grin-tongue"></i> Taquiner ceux que j'apprécie</li>
+      <li><i class="fa-solid fa-road"></i> L'imprévu, tant qu'il reste maîtrisé et surtout l'amour</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Ce que je n'aime pas -->
+<div class="panel" data-panel-id="jaimepas">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 03</p>
+    <h2 class="panel-title">Ce que je n'aime pas</h2>
+    <ul class="info-list no">
+      <li><i class="fa-solid fa-mask"></i> L'hypocrisie, sous toutes ses formes</li>
+      <li><i class="fa-solid fa-hourglass-half"></i> Perdre du temps avec le superflu</li>
+      <li><i class="fa-solid fa-volume-xmark"></i> Le bruit inutile, l'agitation sans but</li>
+      <li><i class="fa-solid fa-circle-xmark"></i> Les excuses qui ne tiennent pas debout,et qu'en tu préfères fait des story que de répondre à mes messages</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Phobies -->
+<div class="panel" data-panel-id="phobies">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 04</p>
+    <h2 class="panel-title">Mes phobies</h2>
+    <ul class="info-list">
+      <li><i class="fa-solid fa-lock"></i> Être enfermé dans une routine sans issue</li>
+      <li><i class="fa-solid fa-user-slash"></i> Être mal compris par ceux qui comptent</li>
+      <li><i class="fa-solid fa-bug"></i> Les insectes, sans complexe à l'admettre, les meufs trop gangster</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Hobbies -->
+<div class="panel" data-panel-id="hobbies">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 05</p>
+    <h2 class="panel-title">Mes hobbies</h2>
+    <ul class="info-list">
+      <li><i class="fa-solid fa-headphones"></i> La musique, en fond ou à fond</li>
+      <li><i class="fa-solid fa-futbol"></i> Le sport, entre potes ou seul</li>
+      <li><i class="fa-solid fa-gamepad"></i> Les jeux vidéo, pour décompresser, le basketball 🏀</li>
+      <li><i class="fa-solid fa-plane"></i> Découvrir de nouveaux endroits</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Tops -->
+<div class="panel" data-panel-id="tops">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 06</p>
+    <h2 class="panel-title">Mes tops</h2>
+    <ul class="info-list">
+      <li><i class="fa-solid fa-film"></i> Film culte : Drôle et love</li>
+      <li><i class="fa-solid fa-compact-disc"></i> Artiste du moment : Himra</li>
+      <li><i class="fa-solid fa-shirt"></i> Style : Simple Bad boy</li>
+      <li><i class="fa-solid fa-utensils"></i> Plat préféré : Hamburger</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Réseaux -->
+<div class="panel" data-panel-id="reseaux">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 07</p>
+    <h2 class="panel-title">Mes réseaux</h2>
+    <div class="social-grid">
+      <a href="#" class="social-card whatsapp"><i class="fa-brands fa-whatsapp brand"></i><h3>WhatsApp</h3><p>Le plus direct.</p></a>
+      <a href="#" class="social-card tiktok"><i class="fa-brands fa-tiktok brand"></i><h3>TikTok</h3><p>Des instants courts.</p></a>
+      <a href="#" class="social-card instagram"><i class="fa-brands fa-instagram brand"></i><h3>Instagram</h3><p>Mon univers visuel.</p></a>
+      <a href="#" class="social-card facebook"><i class="fa-brands fa-facebook brand"></i><h3>Facebook</h3><p>Au quotidien.</p></a>
+      <a href="#" class="social-card telegram"><i class="fa-brands fa-telegram brand"></i><h3>Telegram</h3><p>Rapide et discret.</p></a>
+    </div>
+  </div>
+</div>
+
+<!-- Galerie -->
+<div class="panel" data-panel-id="galerie">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 08</p>
+    <h2 class="panel-title">Galerie</h2>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+</div>
+
+<!-- Contact -->
+<div class="panel" data-panel-id="contact">
+  <button class="panel-close" data-close><i class="fa-solid fa-xmark"></i></button>
+  <div class="panel-inner">
+    <p class="panel-eyebrow">Dossier 09</p>
+    <h2 class="panel-title">Me contacter</h2>
+
+    <div class="contact-toggle">
+      <button class="toggle-btn wa-tab active" data-tab="wa"><i class="fa-brands fa-whatsapp"></i> Message WhatsApp</button>
+      <button class="toggle-btn anon-tab" data-tab="anon"><i class="fa-solid fa-user-ninja"></i> Message anonyme</button>
+    </div>
+
+    <div class="contact-sub show" id="tab-wa">
+      <div class="wa-box">
+        <h3><i class="fa-brands fa-whatsapp"></i> Envoyer un message direct</h3>
+        <p>Écrivez moi sur WhatsApp.</p>
+        <textarea id="waMessage" placeholder="Votre message..."></textarea>
+        <button class="wa-send" id="waSendBtn"><i class="fa-brands fa-whatsapp"></i> Send </button>
+      </div>
+    </div>
+
+    <div class="contact-sub" id="tab-anon">
+      <div class="hacker-box">
+        <p class="term-line" id="hackerLine">&gt; Initialisation du canal sécurisé_</p>
+        <p class="term-sub">Aucune donnée personnelle n'est visible. Connexion chiffrée vers le canal anonyme.</p>
+        <button class="anon-send" id="anonSendBtn"><i class="fa-solid fa-terminal"></i> Envoyer un message anonyme</button>
+        <p class="anon-status" id="anonStatus">&gt; Redirection en cours...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox galerie -->
+<div class="lightbox" id="lightbox">
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<script>
+/* ============================================================
+   ⚠️ CONFIG À VÉRIFIER AVANT MISE EN LIGNE
+   ============================================================ */
+// Numéro WhatsApp (format international, sans + ni espaces).
+// Compris depuis votre message vocal : +225 01 60 77 58 90 → vérifiez ce chiffre !
+const WHATSAPP_NUMBER = "2250160775890";
+
+// Lien de votre service de message anonyme (NGL, Tellonym, Sendit, Google Form, etc.)
+// Remplacez cette URL par la vôtre.
+const ANONYMOUS_LINK = "https://ngl.link/junny70106";
+
+// Liens de vos images (hébergées sur imgbb / imgbox / etc.) — collez vos liens ici.
+const galleryImages = [
+  "https://imgur.com/a/8nIfPQk",
+  "https://imgur.com/a/MK5hiVb",
+  "https://imgur.com/a/VEDU1DJ",
+  "https://imgur.com/a/9j0g2sO",
+  "https://picsum.photos/seed/junny5/500/650",
+  "https://picsum.photos/seed/junny6/500/650"
+];
+
+/* ============================================================
+   CURSEUR PERSONNALISÉ
+   ============================================================ */
+const dot = document.querySelector('.cursor-dot');
+const ring = document.querySelector('.cursor-ring');
+if (dot && window.matchMedia('(pointer:fine)').matches) {
+  let mx=0,my=0,rx=0,ry=0;
+  window.addEventListener('mousemove', e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';});
+  function loop(){rx+=(mx-rx)*.15;ry+=(my-ry)*.15;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);}
+  loop();
+  document.addEventListener('mouseover', e=>{
+    if(e.target.closest('a,button,input,textarea')) ring.classList.add('active'); else ring.classList.remove('active');
+  });
+}
+
+/* ============================================================
+   NAVIGATION ENTRE ÉCRANS
+   ============================================================ */
+function showScreen(id){
+  document.querySelectorAll('.app-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+let visitorName = 'Ami';
+
+document.getElementById('nameForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const val = document.getElementById('visitorName').value.trim();
+  if(val) visitorName = val;
+  showScreen('screen-welcome');
+  document.getElementById('sealBrand').classList.add('show');
+  runWelcomeTypewriter();
+});
+
+/* Typewriter écran 2 */
+function runWelcomeTypewriter(){
+  const el = document.getElementById('welcomeTerm');
+  const btn = document.getElementById('welcomeContinue');
+  btn.classList.remove('show');
+  const text = `Bienvenue dans mon univers, ${visitorName}.`;
+  let i = 0;
+  el.innerHTML = '<span class="cur">&nbsp;</span>';
+  function tick(){
+    if(i <= text.length){
+      el.innerHTML = text.slice(0,i) + '<span class="cur">&nbsp;</span>';
+      i++;
+      setTimeout(tick, 45);
+    } else {
+      setTimeout(()=>btn.classList.add('show'), 400);
+    }
+  }
+  tick();
+  // Cliquer/appuyer sur une touche permet de passer directement
+  const skip = ()=>{ i = text.length + 1; el.innerHTML = text; btn.classList.add('show'); };
+  document.addEventListener('keydown', skip, {once:true});
+}
+
+document.getElementById('welcomeContinue').addEventListener('click', ()=>{
+  showScreen('screen-menu');
+});
+
+/* Retour à l'accueil via le sceau */
+document.getElementById('sealBrand').addEventListener('click', (e)=>{
+  e.preventDefault();
+  showScreen('screen-menu');
+});
+
+/* ============================================================
+   OUVERTURE / FERMETURE DES DOSSIERS
+   ============================================================ */
+document.querySelectorAll('.dossier').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const id = btn.dataset.panel;
+    document.querySelector(`.panel[data-panel-id="${id}"]`).classList.add('open');
+    if(id === 'galerie') renderGallery();
+  });
+});
+document.querySelectorAll('[data-close]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    btn.closest('.panel').classList.remove('open');
+    stopMatrix();
+  });
+});
+
+/* ============================================================
+   GALERIE + LIGHTBOX
+   ============================================================ */
+function renderGallery(){
+  const grid = document.getElementById('galleryGrid');
+  if(grid.dataset.rendered) return;
+  grid.dataset.rendered = "1";
+  galleryImages.forEach(url=>{
+    const img = document.createElement('img');
+    img.src = url; img.alt = "Photo de Junny"; img.loading = "lazy";
+    img.addEventListener('click', ()=>{
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightbox').classList.add('open');
+    });
+    grid.appendChild(img);
+  });
+}
+document.getElementById('lightbox').addEventListener('click', ()=>{
+  document.getElementById('lightbox').classList.remove('open');
+});
+
+/* ============================================================
+   CONTACT — ONGLET WHATSAPP / ANONYME
+   ============================================================ */
+document.querySelectorAll('.toggle-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.contact-sub').forEach(s=>s.classList.remove('show'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('show');
+    if(btn.dataset.tab === 'anon'){ startMatrix(); runHackerIntro(); }
+    else { stopMatrix(); }
+  });
+});
+
+/* Envoi WhatsApp */
+document.getElementById('waSendBtn').addEventListener('click', ()=>{
+  const msg = document.getElementById('waMessage').value.trim();
+  if(!msg){ document.getElementById('waMessage').focus(); return; }
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+});
+
+/* Message anonyme — effet hacker puis redirection */
+function runHackerIntro(){
+  const lines = ["> Initialisation du canal sécurisé_", "> Chiffrement activé_", "> Identité masquée : OK_"];
+  const el = document.getElementById('hackerLine');
+  let i = 0;
+  function step(){
+    el.textContent = lines[i];
+    i = (i+1) % lines.length;
+  }
+  step();
+  clearInterval(window._hackerInterval);
+  window._hackerInterval = setInterval(step, 1800);
+}
+document.getElementById('anonSendBtn').addEventListener('click', function(){
+  const status = document.getElementById('anonStatus');
+  status.classList.add('show');
+  this.disabled = true;
+  setTimeout(()=>{
+    window.open(ANONYMOUS_LINK, '_blank');
+    status.textContent = "> Canal ouvert dans un nouvel onglet_";
+    this.disabled = false;
+  }, 1100);
+});
+
+/* ============================================================
+   MATRIX RAIN (mode anonyme)
+   ============================================================ */
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+let matrixTimer = null;
+let cols, drops;
+function sizeCanvas(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+function initMatrix(){
+  sizeCanvas();
+  cols = Math.floor(canvas.width / 18);
+  drops = new Array(cols).fill(0);
+}
+function drawMatrix(){
+  ctx.fillStyle = 'rgba(7,7,10,0.15)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#00ff66';
+  ctx.font = '16px monospace';
+  const chars = 'アイウエオカキクケコ0123456789';
+  for(let i=0;i<drops.length;i++){
+    const char = chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillText(char, i*18, drops[i]*18);
+    if(drops[i]*18 > canvas.height && Math.random() > .975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+function startMatrix(){
+  canvas.classList.add('on');
+  initMatrix();
+  clearInterval(matrixTimer);
+  matrixTimer = setInterval(drawMatrix, 45);
+}
+function stopMatrix(){
+  canvas.classList.remove('on');
+  clearInterval(matrixTimer);
+  clearInterval(window._hackerInterval);
+}
+window.addEventListener('resize', ()=>{ if(canvas.classList.contains('on')) initMatrix(); });
+</script>
+</body>
+</html>
